@@ -420,8 +420,42 @@ function populateMonths(months, selectedKey){
 function populateSemanas(semanas){
   const sel = document.getElementById('semanaSelect');
   const currentVal = sel.value;
+  const mesSelecionado = document.getElementById('mesSelect').value;
+
+  // Gera as semanas pelo calendário do mês selecionado: domingo a sábado.
+  // A primeira e a última semana podem ser parciais, conforme os dias do mês.
+  const match = String(mesSelecionado).match(/^(\d{4})-(\d{1,2})$/);
+  let periodos = [];
+
+  if (match) {
+    const ano = Number(match[1]);
+    const mesIndex = Number(match[2]) - 1;
+    const ultimoDia = new Date(ano, mesIndex + 1, 0).getDate();
+    let inicio = 1;
+    let numero = 1;
+
+    while (inicio <= ultimoDia) {
+      const diaSemana = new Date(ano, mesIndex, inicio).getDay(); // domingo = 0
+      const fim = Math.min(ultimoDia, inicio + (diaSemana === 0 ? 6 : 6 - diaSemana));
+      const mm = String(mesIndex + 1).padStart(2, '0');
+      const dataInicio = `${ano}-${mm}-${String(inicio).padStart(2, '0')}`;
+      const dataFim = `${ano}-${mm}-${String(fim).padStart(2, '0')}`;
+      periodos.push({
+        numero,
+        desde: dataInicio,
+        ate: dataFim,
+        label: `Semana ${numero} (${String(inicio).padStart(2, '0')}/${mm} a ${String(fim).padStart(2, '0')}/${mm})`
+      });
+      inicio = fim + 1;
+      numero++;
+    }
+  } else {
+    // Compatibilidade caso o formato do mês não seja AAAA-MM.
+    periodos = semanas || [];
+  }
+
   sel.innerHTML = '<option value="">Mês completo</option>';
-  (semanas || []).forEach(s => {
+  periodos.forEach(s => {
     const opt = document.createElement('option');
     opt.value = String(s.numero);
     opt.textContent = s.label;
@@ -429,7 +463,8 @@ function populateSemanas(semanas){
     opt.dataset.ate = s.ate;
     sel.appendChild(opt);
   });
-  sel.value = currentVal || '';
+
+  sel.value = [...sel.options].some(opt => opt.value === currentVal) ? currentVal : '';
 }
 
 async function loadYearlySummary(){
