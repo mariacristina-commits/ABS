@@ -784,6 +784,57 @@ function initReasonRegister(){
   });
   renderReasonRecords();
 }
+</script> 
+  <script>
+// ===== Suporte a vários anos (2026, 2027...) =====
+(function(){
+  const anoSel = document.getElementById('anoSelect');
+  const mesSel = document.getElementById('mesSelect');
+  let mesesDisponiveis = [];
+  let resumoCompleto = [];
+
+  // Descobre o ano pela chave (2027-01) ou pelo nome (Janeiro 2027).
+  // Sem ano nenhum, considera 2026.
+  function anoDe(m){
+    const achou = String(m.key || '').match(/^(20\d{2})/) || String(m.label || '').match(/20\d{2}/);
+    return achou ? (achou[1] || achou[0]) : '2026';
+  }
+
+  function preencherMeses(ano, selecionado){
+    mesSel.innerHTML = '';
+    mesesDisponiveis.filter(m => anoDe(m) === ano).forEach(m => {
+      mesSel.add(new Option(m.label, m.key, false, m.key === selecionado));
+    });
+  }
+
+  populateMonths = function(meses, selecionado){
+    mesesDisponiveis = meses;
+    const anos = [...new Set(meses.map(anoDe))].sort();
+    const atual = meses.find(m => m.key === selecionado);
+    const ano = atual ? anoDe(atual) : anos[anos.length - 1];
+    anoSel.innerHTML = '';
+    anos.forEach(a => anoSel.add(new Option(a, a, false, a === ano)));
+    preencherMeses(ano, selecionado);
+  };
+
+  const desenharOriginal = renderYearly;
+  function desenharAno(){
+    desenharOriginal(resumoCompleto.filter(m => anoDe(m) === anoSel.value));
+  }
+  renderYearly = function(meses){
+    resumoCompleto = meses;
+    desenharAno();
+  };
+
+  anoSel.addEventListener('change', () => {
+    // Ao trocar o ano, abre o primeiro mês daquele ano
+    const chaves = mesesDisponiveis.filter(m => anoDe(m) === anoSel.value).map(m => m.key).sort();
+    preencherMeses(anoSel.value, chaves[0]);
+    resetPeriodFilter();
+    loadData(false);
+    desenharAno();
+  });
+})();
 </script>
 </body>
 </html>
